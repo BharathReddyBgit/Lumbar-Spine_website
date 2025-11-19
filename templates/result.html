@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results</title>
+    <style>
+        body { font-family: sans-serif; margin: 40px; }
+        h1, h2 { text-align: center; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .result { border: 1px solid #ccc; padding: 20px; margin-bottom: 20px; }
+        .images { display: flex; justify-content: space-around; text-align: center; }
+        .images img { max-width: 400px; border: 1px solid #000; }
+        .disclaimer { background-color: #ffcccc; border: 2px solid #ff0000; padding: 15px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Analysis Results</h1>
+
+        <div class="result">
+            <h2>Prediction: {{ prediction_label }}</h2>
+            <p style="text-align: center;">Confidence ("how perfect"): <strong>{{ confidence_score }}</strong></p>
+        </div>
+
+        <div class="images">
+            <div>
+                <h3>Original Image</h3>
+                <img src="{{ original_image_url }}" alt="Uploaded Spine Image">
+            </div>
+            {% if mask_image_url %}
+            <div>
+                <h3>Generated Mask (Placeholder)</h3>
+                <img src="{{ mask_image_url }}" alt="Generated Mask">
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="disclaimer">
+            <h2>*** IMPORTANT MEDICAL DISCLAIMER ***</h2>
+            <p>This is <strong>NOT</strong> a medical diagnosis.</p>
+            <p>This result is from an experimental AI model and may be incorrect. The "mask" is a computer-generated placeholder for demonstration.</p>
+            <p><strong>DO NOT</strong> use this information for any medical decisions. Please consult a qualified doctor or radiologist for a real diagnosis and to get any medical advice or suggestions.</p>
+        </div>
+        
+        <br>
+        <a href="/" style="text-align: center; display: block;">Upload Another Image</a>
+
+    </div>
+</body>
+</html>

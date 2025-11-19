@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumbar Spine Classification</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+            background: #ffffff;
+        }
+        h1 {
+            color: #0056b3;
+            text-align: center;
+        }
+        #upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            background-color: #fafdff;
+        }
+        #file-input {
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        #submit-btn {
+            padding: 12px 20px;
+            background-color: #007bff;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #submit-btn:hover {
+            background-color: #0056b3;
+        }
+        #submit-btn:disabled {
+            background-color: #aaa;
+            cursor: not-allowed;
+        }
+        #results-container {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+            border: 1px solid #eee;
+            display: none; /* Hidden by default */
+        }
+        #results-container h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        #result-classification {
+            font-size: 24px;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .normal {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .degenerative {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        #result-score {
+            font-size: 18px;
+            font-weight: bold;
+            color: #0056b3;
+            text-align: center;
+            margin-top: 10px;
+        }
+        #result-suggestions {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-top: 15px;
+            padding: 15px;
+            background: #f0f4f8;
+            border-left: 4px solid #007bff;
+        }
+        #error-message {
+            color: #721c24;
+            font-weight: bold;
+            display: none; /* Hidden by default */
+        }
+    </style>
+</head>
+<body>
+
+    <h1> lumbar Spine Degenerative Classification</h1>
+    <p style="text-align: center;">Upload an MRI scan of a lumbar spine to get a simulated classification and score.</p>
+    <p style="text-align: center; font-weight: bold; color: #d9534f;">
+        ⚠️ Disclaimer: This is an educational prototype and for demonstration only. Do NOT use for real medical diagnosis.
+    </p>
+
+    <form id="upload-form">
+        <label for="file-input">Select MRI Image (PNG, JPG, JPEG):</label>
+        <input id="file-input" type="file" name="file" accept="image/png, image/jpeg">
+        <button id="submit-btn" type="submit">Analyze Spine</button>
+    </form>
+
+    <div id="error-message"></div>
+
+    <div id="results-container">
+        <h2>Analysis Results</h2>
+        <div id="result-classification"></div>
+        <div id="result-score"></div>
+        <h3>Suggestions</h3>
+        <p id="result-suggestions"></p>
+    </div>
+
+    <script>
+        const form = document.getElementById('upload-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const resultsContainer = document.getElementById('results-container');
+        const errorMsg = document.getElementById('error-message');
+        
+        // Find the elements to display data in
+        const classificationEl = document.getElementById('result-classification');
+        const scoreEl = document.getElementById('result-score');
+        const suggestionsEl = document.getElementById('result-suggestions');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault(); // Stop the form from submitting normally
+            
+            // Get the file from the input
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showError('Please select a file before analyzing.');
+                return;
+            }
+
+            // Create a FormData object to send the file
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // Show loading state and hide old results
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analyzing...';
+            hideResults();
+
+            try {
+                // Send the file to the /predict endpoint on the server
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+
+                if (!response.ok) {
+                    // If server returns an error (like 400 or 500)
+                    throw new Error(data.error || 'Something went wrong.');
+                }
+                
+                // --- We got a successful result! ---
+                displayResults(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError(error.message);
+            } finally {
+                // Re-enable the button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Analyze Spine';
+            }
+        });
+        
+        function displayResults(data) {
+            hideError();
+            // Populate the data
+            classificationEl.textContent = data.classification;
+            scoreEl.textContent = `Degenerative Score: ${data.score} / 100`;
+            suggestionsEl.textContent = data.suggestions;
+            
+            // Add the correct color class (normal/degenerative)
+            classificationEl.className = ''; // Clear old classes
+            if (data.classification === 'Normal Spine') {
+                classificationEl.classList.add('normal');
+            } else {
+                classificationEl.classList.add('degenerative');
+            }
+            
+            // Show the results container
+            resultsContainer.style.display = 'block';
+        }
+
+        function hideResults() {
+            resultsContainer.style.display = 'none';
+            hideError();
+        }
+        
+        function showError(message) {
+            errorMsg.textContent = `Error: ${message}`;
+            errorMsg.style.display = 'block';
+        }
+        
+        function hideError() {
+            errorMsg.style.display = 'none';
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,8 @@
+numpy
+Flask
+flask-pymongo
+flask-bcrypt
+flask-login
+werkzeug
+python-dotenv
+gunicorn

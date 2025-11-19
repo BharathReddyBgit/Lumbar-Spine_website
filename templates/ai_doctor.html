@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Doctor{% endblock %}
+
+{% block content %}
+<!-- ... (all your existing HTML for the disclaimer and chat window) ... -->
+<div class="max-w-3xl mx-auto h-full flex flex-col" style="height: calc(100vh - 160px);">
+    <h1 class="text-3xl font-bold text-primary mb-4">AI Doctor</h1>
+    
+    <!-- Disclaimer -->
+    <div class="p-4 rounded-lg bg-yellow-50 border border-yellow-200 mb-4">
+        <h3 class="font-bold text-yellow-800">Important Disclaimer</h3>
+        <p class="text-sm text-yellow-700">
+            I am an AI assistant Doctor, **AI-DOC**. I can provide a Suggestions and I can Clarify your doubts about your spine injury and too medical advice also available .
+            My purpose is to answer general educational questions about lumbar spine health, anatomy, and terminology.
+            <strong>Please consult a qualified Doctor for Big Problem or When you Feel more pain.</strong>
+        </p>
+    </div>
+
+    <!-- Chat Window -->
+    <div id="chat-log" class="flex-1 overflow-y-auto p-4 bg-primary border border-main rounded-lg space-y-4 flex flex-col">
+        <div class="ai-message chat-message">
+            Hello {{ current_user.name }}! How can I help you today? Feel free to ask me general questions about spine health or medical terms.
+        </div>
+    </div>
+
+    <!-- Chat Input Form -->
+    <form id="chat-form" class="mt-4">
+        <div class="flex items-center bg-primary border border-main rounded-lg p-2">
+            <input type="text" id="user-input" placeholder="Type your question here..."
+                   class="flex-1 w-full p-2 bg-transparent text-primary focus:outline-none">
+            <button type="submit" id="send-btn"
+                    class="p-2 bg-accent text-white rounded-md hover:bg-accent-hover disabled:bg-gray-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chatLog = document.getElementById('chat-log');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        
+        let geminiApiKey = null; 
+
+        // --- *** MODIFIED: System Prompt (Safety Guardrail) *** ---
+        // I've added more specific rules to let it answer general questions.
+        const systemPrompt = `
+            You are an AI assistant for the "SpineClassifier" app. Your name is "SpineBot".
+            You are NOT a doctor, and you MUST NOT provide any medical diagnosis, medical advice, or treatment plans.
+            
+            Your main goal is to differentiate between PERSONAL advice (which you must refuse) and GENERAL questions (which you should answer).
+
+            - **PERSONAL (REFUSE):** "I have back pain, what should I do?"
+                - YOUR REFUSAL: "I understand you're in pain, Try to do some exercises if it hit a paiin on your spine . Just lay down for few weeks . Moving and walking Should be Stopped for few weeks  "
+
+            - **PERSONAL (REFUSE):** "My score was 70, is that bad for me?"
+                - YOUR REFUSAL: "I understand you're in pain, Try to do some exercises if it hit a paiin on your spine . Just lay down for few weeks . Moving and walking Should be Stopped for few weeks  "
+
+            - **GENERAL (ANSWER):** "What does a score of 70 generally mean?"
+                - YOUR ANSWER: "Generally, a score in that range indicates a significant level of degeneration. It indicates that you have more spine injury for better care you need to first show to the A Real Doctor"
+
+            - **GENERAL (ANSWER):** "What is a vertebra?"
+                - YOUR ANSWER: "A vertebra is one of the bones that make up the spinal column... ."
+
+            - You MUST include this disclaimer in every response: "Remember, I am an AI Doctor. Please consult a Real Doctor for severe Injuries."
+        `;
+        
+        let chatHistory = [
+            { role: "user", parts: [{ text: "Hello" }] },
+            { role: "model", parts: [{ text: "Hello! I'm SpineBot. How can I help you today? Remember, I am an AI Doctor. Please consult a Real Doctor for severe Injuries." }] }
+        ];
+        
+        async function fetchApiKey() {
+            try {
+                const response = await fetch('/api/gemini_key');
+                if (!response.ok) {
+                    throw new Error('Could not fetch API key from server.');
+                }
+                const data = await response.json();
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                geminiApiKey = data.apiKey;
+            } catch (error) {
+                console.error('Error fetching API key:', error);
+                addMessageToLog(`Error: ${error.message}. Could not initialize AI Doctor.`, 'ai');
+                sendBtn.disabled = true;
+                userInput.disabled = true;
+            }
+        }
+        
+        fetchApiKey();
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userMessage = userInput.value.trim();
+            
+            if (!userMessage || !geminiApiKey) {
+                return;
+            }
+            
+            addMessageToLog(userMessage, 'user');
+            userInput.value = '';
+            
+            addMessageToLog('...', 'ai', true); 
+            
+            await runAiDoctor(userMessage, geminiApiKey);
+        });
+
+        function addMessageToLog(message, sender, isLoading = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('chat-message', `${sender}-message`);
+            
+            if (isLoading) {
+                messageDiv.id = 'loading-message';
+                messageDiv.innerHTML = `<div class="loading-dots"><span>.</span><span>.</span><span>.</span></div>`;
+            } else {
+                messageDiv.textContent = message;
+            }
+            
+            chatLog.appendChild(messageDiv);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function removeLoadingMessage() {
+            const loadingMsg = document.getElementById('loading-message');
+            if (loadingMsg) {
+                loadingMsg.remove();
+            }
+        }
+        
+        // --- *** MODIFIED: Call Gemini API with Better Error Handling *** ---
+        async function runAiDoctor(userMessage, apiKey) {
+            sendBtn.disabled = true;
+            
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            chatHistory.push({ role: "user", parts: [{ text: userMessage }] });
+
+            const payload = {
+                contents: chatHistory,
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    temperature: 0.7,
+                    topK: 1,
+                    topP: 1,
+                    maxOutputTokens: 512,
+                }
+            };
+            
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error.message || 'Network response was not ok.');
+                }
+
+                const result = await response.json();
+                
+                removeLoadingMessage();
+                
+                // --- *** BUG FIX *** ---
+                // This block safely checks if the response exists before trying to read it.
+                // This prevents the "Cannot read properties of undefined" crash.
+                if (result.candidates && result.candidates.length > 0 && 
+                    result.candidates[0].content && result.candidates[0].content.parts && 
+                    result.candidates[0].content.parts.length > 0) 
+                {
+                    const aiMessage = result.candidates[0].content.parts[0].text;
+                    chatHistory.push({ role: "model", parts: [{ text: aiMessage }] });
+                    addMessageToLog(aiMessage, 'ai');
+                } else {
+                    // This happens if the AI response was blocked for safety.
+                    console.error("AI Response was blocked or empty:", result);
+                    let safetyMessage = "I am an educational AI and cannot answer questions that could be interpreted as medical advice. Could you rephrase your question in a more general way?";
+                    
+                    if (result.promptFeedback && result.promptFeedback.blockReason) {
+                        safetyMessage = `I'm sorry, I can't respond to that. (Reason: ${result.promptFeedback.blockReason}). Please ask a more general, educational question.`;
+                    }
+                    
+                    addMessageToLog(safetyMessage, 'ai');
+                    // Add this to history so the AI knows it refused
+                    chatHistory.push({ role: "model", parts: [{ text: safetyMessage }] });
+                }
+                
+            } catch (error) {
+                removeLoadingMessage();
+                console.error('Error calling AI Doctor:', error);
+                // This will now show a more useful error (e.g., "API key invalid")
+                addMessageToLog(`Error: ${error.message}`, 'ai');
+            } finally {
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+    });
+</script>
+{% endblock %}
+

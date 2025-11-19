@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header: Welcome message or Scan Count -->
+    <div class="mb-8">
+        {% if scan_count == 0 %}
+            <!-- Request 4: If new user, show welcome -->
+            <h1 class="text-3xl font-bold text-primary mb-2">Welcome to SpineClassifier, {{ user_name }}!</h1>
+            <p class="text-lg text-secondary">Get started by analyzing your first lumbar spine MRI scan below.</p>
+        {% else %}
+            <!-- Request 5: If existing user, show dashboard count -->
+            <h1 class="text-3xl font-bold text-primary mb-4">Welcome back, {{ user_name }}!</h1>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-primary p-6 rounded-lg shadow border border-main">
+                    <h3 class="text-sm font-medium text-secondary">Total Scans</h3>
+                    <p class="text-3xl font-bold text-accent">{{ scan_count }}</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Analyzer Section -->
+    <div class="bg-primary p-6 md:p-8 rounded-lg shadow border border-main">
+        <h2 class="text-2xl font-bold text-primary mb-6">Analyze New Scan</h2>
+        
+        <form id="upload-form" class="space-y-6">
+            <div>
+                <label for="file-input" class="block text-sm font-medium text-primary mb-2">Select MRI Image (PNG, JPG, JPEG):</label>
+                <input id="file-input" type="file" name="file" accept="image/png, image/jpeg"
+                       class="block w-full text-sm text-secondary
+                              file:mr-4 file:py-2 file:px-4
+                              file:rounded-full file:border-0
+                              file:text-sm file:font-semibold
+                              file:bg-accent file:text-white
+                              hover:file:bg-accent-hover file:cursor-pointer">
+            </div>
+            
+            <button id="submit-btn" type="submit" 
+                    class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-accent hover:bg-accent-hover disabled:bg-gray-400">
+                Analyze Spine
+            </button>
+        </form>
+
+        <!-- Loading spinner (hidden by default) -->
+        <div id="loading-spinner" class="hidden text-center my-4">
+            <svg class="animate-spin h-8 w-8 text-accent mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-secondary mt-2">Analyzing image, please wait...</p>
+        </div>
+
+        <!-- Error Message Container -->
+        <div id="error-message" class="hidden mt-4 p-4 rounded-md bg-red-50 border border-red-200">
+            <p class="text-sm font-medium text-red-700"></p>
+        </div>
+
+        <!-- 
+          *** NEW RESULTS CONTAINER ***
+          This is the new two-column layout based on your reference image.
+        -->
+        <div id="results-container" class="hidden mt-8 border-t border-main pt-6">
+            <h3 class="text-xl font-bold text-primary mb-4">Analysis Results</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Left Column: Uploaded Image -->
+                <div>
+                    <h4 class="text-sm font-medium text-secondary mb-2">Uploaded MRI Scan</h4>
+                    <div class="bg-secondary p-2 rounded-lg border border-main">
+                        <img id="result-image" src="https://placehold.co/600x400/f3f4f6/ccc?text=Uploaded+Image" alt="Uploaded MRI Scan" class="w-full h-auto rounded">
+                    </div>
+                </div>
+
+                <!-- Right Column: Results -->
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="text-sm font-medium text-secondary">Classification</h4>
+                        <div id="result-classification" class="text-2xl font-bold p-4 rounded-md mt-1"></div>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-secondary">Degenerative Score</h4>
+                        <div id="result-score" class="text-2xl font-bold text-accent mt-1"></div>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-secondary">Suggestions</h4>
+                        <p id="result-suggestions" class="text-primary mt-1 whitespace-pre-line"></p> <!-- whitespace-pre-line respects newlines -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const form = document.getElementById('upload-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const fileInput = document.getElementById('file-input');
+        const resultsContainer = document.getElementById('results-container');
+        const errorMsgEl = document.getElementById('error-message');
+        const errorMsgText = errorMsgEl.querySelector('p');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        
+        const classificationEl = document.getElementById('result-classification');
+        const scoreEl = document.getElementById('result-score');
+        const suggestionsEl = document.getElementById('result-suggestions');
+        const resultImageEl = document.getElementById('result-image'); // The new <img> tag
+
+        // *** NEW: Show image preview on file selection ***
+        let selectedFileUrl = null;
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files && fileInput.files[0]) {
+                const file = fileInput.files[0];
+                // Create a temporary URL for the selected file
+                selectedFileUrl = URL.createObjectURL(file);
+                // Show this preview image in the results container immediately
+                resultImageEl.src = selectedFileUrl; 
+            }
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault(); 
+            
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showError('Please select a file before analyzing.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analyzing...';
+            loadingSpinner.classList.remove('hidden');
+            hideResults();
+            
+            // Show the result container with the preview image
+            resultImageEl.src = selectedFileUrl || 'https://placehold.co/600x400/f3f4f6/ccc?text=Loading...';
+            resultsContainer.classList.remove('hidden');
+            // Clear old results
+            classificationEl.textContent = '...';
+            scoreEl.textContent = '...';
+            suggestionsEl.textContent = '...';
+
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Something went wrong.');
+                }
+                
+                displayResults(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError(error.message);
+                // Hide results container if error
+                resultsContainer.classList.add('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Analyze Spine';
+                loadingSpinner.classList.add('hidden');
+                
+                // Clean up the temporary URL
+                if(selectedFileUrl) {
+                    URL.revokeObjectURL(selectedFileUrl);
+                    selectedFileUrl = null;
+                }
+            }
+        });
+        
+        function displayResults(data) {
+            hideError();
+            // *** MODIFIED: Update the image src to the PERMANENT URL from the server ***
+            // This ensures the image isn't lost on refresh (though we don't need it here, it's good practice)
+            resultImageEl.src = data.image_url; 
+            
+            classificationEl.textContent = data.classification;
+            scoreEl.textContent = `${data.score} / 100`;
+            suggestionsEl.textContent = data.suggestions;
+            
+            classificationEl.classList.remove('bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            if (data.classification === 'Normal Spine') {
+                classificationEl.classList.add('bg-green-100', 'text-green-800');
+            } else {
+                classificationEl.classList.add('bg-red-100', 'text-red-800');
+            }
+            
+            resultsContainer.classList.remove('hidden');
+        }
+
+        function hideResults() {
+            resultsContainer.classList.add('hidden');
+            hideError();
+        }
+        
+        function showError(message) {
+            errorMsgText.textContent = `Error: ${message}`;
+            errorMsgEl.classList.remove('hidden');
+        }
+        
+        function hideError() {
+            errorMsgEl.classList.add('hidden');
+            errorMsgText.textContent = '';
+        }
+    });
+</script>
+{% endblock %}
+

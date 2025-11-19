@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpineClassifier: AI-Powered Spinal Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        /* Custom CSS for animated background */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden; /* Prevent horizontal scroll due to animations */
+            background-color: #ffffff; /* White background for the body */
+            color: #374151; /* Default text color for better contrast on white */
+        }
+
+        .animated-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            /* Very subtle light blue/white gradient for animation */
+            background: linear-gradient(45deg, #e0f2fe, #f0f9ff, #e0f2fe, #f0f9ff, #e0f2fe);
+            background-size: 400% 400%;
+            animation: gradientAnimation 20s ease infinite; /* Slower animation for subtlety */
+        }
+
+        @keyframes gradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Additional subtle animation for elements */
+        .fade-in {
+            animation: fadeIn 1s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Headline brightening effect - now using medical blue colors */
+        .headline-brighten {
+            transition: color 0.3s ease-in-out, text-shadow 0.3s ease-in-out;
+            color: #2563eb; /* Base medical blue color for headlines (blue-700) */
+        }
+
+        .headline-brighten:hover,
+        .headline-brighten:focus {
+            color: #3b82f6; /* Brighter medical blue on hover (blue-500) */
+            text-shadow: 0 0 8px rgba(59, 130, 246, 0.6), 0 0 15px rgba(59, 130, 246, 0.4);
+            cursor: pointer;
+        }
+
+        /* Ensure content is above the background */
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #2563eb; /* Medical blue scrollbar */
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b82f6;
+        }
+
+        /* Project icon styling */
+        .project-icon {
+            display: inline-block;
+            margin-right: 10px;
+            vertical-align: middle;
+            fill: currentColor; /* Inherit color from parent text */
+        }
+
+        /* Navigation link styling */
+        .nav-link {
+            transition: color 0.3s ease-in-out, text-shadow 0.3s ease-in-out;
+            color: #2563eb; /* Medical blue for nav links */
+        }
+
+        .nav-link:hover,
+        .nav-link:focus {
+            color: #3b82f6; /* Brighter blue on hover */
+            text-shadow: 0 0 5px rgba(59, 130, 246, 0.4);
+        }
+
+        /* --- Sliding Auth Panel Styles --- */
+        .auth-panel-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+
+        .auth-panel-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .auth-panel {
+            position: fixed;
+            top: 0;
+            right: -100%; /* Start off-screen to the right */
+            width: 100%;
+            max-width: 450px; /* Same max-width as the form container */
+            height: 100%;
+            background-color: #ffffff;
+            z-index: 1000;
+            box-shadow: -5px 0 20px rgba(0, 0, 0, 0.2);
+            transition: right 0.5s cubic-bezier(0.4, 0, 0.2, 1); /* Smooth slide-in effect */
+            padding: 3rem 2.5rem;
+            overflow-y: auto; /* Enable scrolling for long forms */
+        }
+
+        .auth-panel.show {
+            right: 0; /* Slide into view */
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: #6b7280; /* Gray-500 */
+            cursor: pointer;
+            transition: color 0.2s ease-in-out;
+        }
+
+        .close-btn:hover {
+            color: #1f2937; /* Gray-900 */
+        }
+
+        /* Form container specific styles (reused from auth page) */
+        .form-toggle-btn {
+            background-color: #e0f2fe; /* Light blue for toggle buttons */
+            color: #2563eb; /* Medical blue text */
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px; /* Fully rounded */
+            transition: all 0.3s ease-in-out;
+            border: 2px solid #2563eb; /* Blue border */
+        }
+
+        .form-toggle-btn.active {
+            background-color: #2563eb; /* Active state is solid blue */
+            color: #ffffff;
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .form-toggle-btn:hover:not(.active) {
+            background-color: #bfdbfe; /* Lighter blue on hover for inactive */
+            transform: translateY(-2px);
+        }
+
+        .input-field {
+            border: 2px solid #bae6fd; /* Light blue border */
+            border-radius: 0.75rem; /* Rounded input fields */
+            padding: 0.75rem 1rem;
+            width: 100%;
+            background-color: #f0f9ff; /* Very light blue background */
+            color: #374151;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6; /* Brighter blue on focus */
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-wrapper .input-field {
+            padding-right: 3.5rem; /* Make space for the icon */
+        }
+
+        .toggle-password {
+            position: absolute;
+            top: 50%;
+            right: 1rem;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6b7280;
+        }
+        
+        /* Verification code input styles */
+        .code-inputs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .code-input {
+            width: 50px;
+            height: 60px;
+            font-size: 2rem;
+            text-align: center;
+            border: 2px solid #bae6fd;
+            border-radius: 0.75rem;
+            background-color: #f0f9ff;
+        }
+        .code-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .submit-btn {
+            background-color: #2563eb; /* Medical blue submit button */
+            color: #ffffff;
+            font-weight: 700;
+            padding: 0.85rem 2rem;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .submit-btn:hover {
+            background-color: #3b82f6; /* Brighter blue on hover */
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
+        }
+        
+        /* Responsive adjustments for auth panel */
+        @media (max-width: 640px) {
+            .auth-panel {
+                max-width: 100%; /* Full width on small screens */
+                border-radius: 0; /* No border-radius on full width */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="animated-background"></div>
+
+    <div class="content-wrapper min-h-screen flex flex-col items-center py-16 px-4 sm:px-6 lg:px-8">
+
+        <nav class="w-full max-w-6xl mx-auto flex justify-between items-center py-4 mb-12 bg-white bg-opacity-90 rounded-full shadow-lg px-8">
+            <div class="text-3xl font-extrabold text-blue-600">
+                SpineClassifier
+            </div>
+            <div class="space-x-8">
+                <a href="#about" class="nav-link font-semibold text-lg hover:underline">About</a>
+                <a href="#features" class="nav-link font-semibold text-lg hover:underline">Features</a>
+                <a href="#technology" class="nav-link font-semibold text-lg hover:underline">Technology</a>
+                <a href="/analyze" class="nav-link font-semibold text-lg hover:underline">Analyze</a> <a href="#" id="open-login-panel" class="nav-link font-semibold text-lg hover:underline">Login</a>
+            </div>
+        </nav>
+
+        <header class="text-center mb-16 fade-in max-w-4xl mx-auto">
+            <h1 class="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-gray-900 mb-6 leading-tight headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-12 h-12 sm:w-16 sm:h-16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                SpineClassifier
+            </h1>
+            <p class="text-xl sm:text-2xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                Pioneering the Future of Medical Diagnostics through AI-Powered Lumbar Spine Analysis.
+            </p>
+            <a href="#about" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                Discover More
+            </a>
+        </header>
+
+        <section id="about" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 0.2s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                About SpineClassifier: Enhancing Spinal Diagnostics
+            </h2>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                SpineClassifier stands at the forefront of medical-technical innovation, merging the power of advanced computer vision and cutting-edge artificial intelligence to revolutionize spinal health analysis. Our mission is to empower students, researchers, and users with unprecedented insights into their most critical structural support: the lumbar spine. By meticulously analyzing MRI scans, we aim to classify degenerative conditions, provide understandable metrics, and foster a greater understanding of spinal health.
+            </p>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                In an era where back pain is a leading cause of disability worldwide, the ability to quickly and accurately assess spinal health is paramount. Traditional analysis can be time-consuming and subjective. SpineClassifier provides a robust, data-driven solution, transforming complex medical images into actionable, easy-to-understand intelligence, thereby enabling users to make informed decisions about their health and studies.
+            </p>
+            <p class="text-lg leading-relaxed text-gray-700">
+                Our platform is designed to be an intuitive and accessible educational tool. We believe that by providing precise, AI-driven insights, we can not only demystify complex medical data but also provide a valuable learning aid for those studying human anatomy and pathology.
+            </p>
+        </section>
+
+        <section id="challenge" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 0.4s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                The Challenge: The Complexity of Spinal Diagnosis
+            </h2>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                Modern spinal diagnosis faces a multitude of challenges. Lumbar spine degeneration is a complex condition involving multiple features like disc height loss, osteophytes, and endplate changes. For a radiologist, manually inspecting and grading these features on an MRI scan is time-consuming, repetitive, and can be subjective.
+            </p>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                Furthermore, for a student or a patient, MRI reports can be filled with technical jargon that is difficult to understand. The lack of a simple, visual, and quantitative feedback loop makes it hard for individuals to grasp the state of their spinal health. This "knowledge gap" can lead to anxiety and a disconnect between the diagnostic image and the patient's understanding.
+            </p>
+            <p class="text-lg leading-relaxed text-gray-700">
+                SpineClassifier directly addresses these pain points by offering a dynamic, intelligent system that acts as an educational and supplementary tool. We turn complex visual data into clear classifications and scores, helping users thrive by understanding more.
+            </p>
+        </section>
+
+        <section id="solution" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 0.6s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                Our Solution: AI-Powered Degeneration Classification
+            </h2>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                SpineClassifier's core innovation lies in its powerful, pre-trained AI model. We utilize a sophisticated Convolutional Neural Network (CNN), a specialized type of deep learning model designed for processing and understanding visual data.
+            </p>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                This model has been trained on a large dataset of lumbar spine MRI scans that have been labeled by experts as "Normal" or "Degenerative". Through this training, the AI learns to identify the subtle patterns, shapes, and textures associated with degeneration—features that might be complex for an untrained eye to spot.
+            </p>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                When a user uploads an image, it is pre-processed and fed into this AI "brain". The system then outputs a clear, binary classification ('Normal Spine' or 'Degenerative Spine'). Alongside this classification, it provides a quantitative "Degenerative Score" to indicate the model's confidence or the perceived severity.
+            </p>
+            <p class="text-lg leading-relaxed text-gray-700">
+                Finally, based on this score, the system provides simple, non-clinical suggestions, such as recommended rest periods, as per your project requirements. This provides a complete, end-to-end feedback loop for the user, turning a static image into a dynamic, informative result.
+            </p>
+        </section>
+
+        <section id="technology" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 0.8s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                Key Technologies: The Engine Behind SpineClassifier
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-lg leading-relaxed">
+                <div>
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-4 headline-brighten">Computer Vision Algorithms</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><span class="font-medium text-blue-600">Image Preprocessing:</span> Includes resizing, normalization (scaling pixel values), and grayscale conversion to ensure images are in a consistent format for the model.</li>
+                        <li><span class="font-medium text-blue-600">Image Segmentation:</span> (Advanced) Using models like U-Net to precisely delineate vertebrae and intervertebral discs to analyze them individually.</li>
+                        <li><span class="font-medium text-blue-600">Feature Extraction:</span> The initial layers of the CNN automatically learn to extract relevant visual features—edges, textures, and shapes—indicative of spinal structures.</li>
+                        <li><span class="font-medium text-blue-600">Texture & Morphological Analysis:</span> Implicitly processing MRI textures to identify degeneration, disc height loss, or osteophytes.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-4 headline-brighten">Artificial Intelligence & Machine Learning Models</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><span class="font-medium text-blue-600">Convolutional Neural Networks (CNNs):</span> The core of the project. A deep learning model (e.g., ResNet, VGG, or a custom model) trained for image-based spine classification ('Normal' vs 'Degenerative').</li>
+                        <li><span class="font-medium text-blue-600">Transfer Learning:</span> Using a model pre-trained on a vast dataset (like ImageNet) and "fine-tuning" it on our specific MRI dataset to achieve high accuracy with less data.</li>
+                        <li><span class="font-medium text-blue-600">Regression Models:</span> (Advanced) A secondary model could be trained to output the continuous "Degenerative Score" rather than just a simple classification.</li>
+                        <li><span class="font-medium text-blue-600">Flask/Django Backend:</span> A Python web framework (like the Flask app we built) used to host the model and create an API for the website to interact with.</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="text-lg leading-relaxed mt-8 text-gray-700">
+                These advanced technological pillars ensure that SpineClassifier provides a robust, scalable, and highly accurate system for educational and demonstrative medical analysis.
+            </p>
+        </section>
+
+        <section id="features" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 1s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                Core Features of SpineClassifier
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-gray-50 rounded-xl p-6 shadow-lg transform hover:scale-105 transition duration-300 ease-in-out">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-3 headline-brighten">Precision MRI Analysis</h3>
+                    <p class="text-md text-gray-700">Detailed, AI-driven analysis of lumbar spine MRIs to detect visual markers and patterns of degeneration.</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-6 shadow-lg transform hover:scale-105 transition duration-300 ease-in-out">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-3 headline-brighten">Degeneration Classification</h3>
+                    <p class="text-md text-gray-700">Clear, binary classification ('Normal Spine' or 'Degenerative Spine') based on the trained deep learning model.</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-6 shadow-lg transform hover:scale-105 transition duration-300 ease-in-out">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-3 headline-brighten">Severity Scoring</h3>
+                    <p class="text-md text-gray-700">Provides a quantitative "Degenerative Score" (e.g., 0-100) to gauge the extent or confidence of the detected condition.</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-6 shadow-lg transform hover:scale-105 transition duration-300 ease-in-out">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-3 headline-brighten">Actionable Suggestions</h3>
+                    <p class="text-md text-gray-700">Generates simple, non-clinical suggestions based on the severity score, such as recommended rest periods.</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-6 shadow-lg transform hover:scale-105 transition duration-300 ease-in-out">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-3 headline-brighten">Secure User Dashboard</h3>
+                    <p class="text-md text-gray-700">Access to a personal, secure dashboard (after login) to view a history of your past analysis results.</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-6 shadow-lg transform hover:scale-105 transition duration-300 ease-in-out">
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-3 headline-brighten">Web-Based & Accessible</h3>
+                    <p class="text-md text-gray-700">No software to install. Access the tool from any modern web browser on your computer or mobile device.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="benefits" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 1.2s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                Benefits of SpineClassifier
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-lg leading-relaxed">
+                <div>
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-4 headline-brighten">For Students & Users:</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><span class="font-medium text-blue-600">Instant Feedback:</span> Get immediate, AI-powered feedback on an MRI scan, satisfying curiosity and providing instant data.</li>
+                        <li><span class="font-medium text-blue-600">Enhanced Learning:</span> An excellent educational tool for medical and biology students to visualize and understand the markers of spine degeneration.</li>
+                        <li><span class="font-medium text-blue-600">Simple & Accessible:</span> Translates a complex medical analysis into a simple, clear, and user-friendly web page.</li>
+                        <li><span class="font-medium text-blue-600">Safe & Educational:</span> A perfect tool for a college project, demonstrating the power of AI in medicine without making real medical claims.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-semibold text-blue-700 mb-4 headline-brighten">For Clinicians & Researchers:</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><span class="font-medium text-blue-600">Potential Diagnostic Aid:</span> A proof-of-concept for a "second opinion" tool to help flag potential areas of concern for human review.</li>
+                        <li><span class="font-medium text-blue-600">Standardized Scoring:</span> Demonstrates the potential for AI to offer a consistent, objective scoring metric, reducing inter-observer variability.</li>
+                        <li><span class="font-medium text-blue-600">Data for Research:</span> The architecture can be used to analyze large, anonymized datasets, accelerating research into spinal health.</li>
+                        <li><span class="font-medium text-blue-600">Streamlined Workflow:</span> Shows the future potential of AI to reduce time spent on preliminary or repetitive scan reviews.</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="text-lg leading-relaxed mt-8 text-gray-700">
+                SpineClassifier is more than just a project; it's a partner in building a future of more intelligent, accessible, and understandable medical diagnostics.
+            </p>
+        </section>
+
+        <section id="how-it-works" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 1.4s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                How SpineClassifier Works: A Seamless Workflow
+            </h2>
+            <ol class="list-decimal list-inside space-y-6 text-lg leading-relaxed text-gray-700">
+                <li>
+                    <span class="font-semibold text-blue-600">Image Upload:</span> The user (student, researcher, or patient) securely uploads a 2D image of a lumbar spine MRI scan (e.g., a JPG, PNG, or DICOM-export).
+                </li>
+                <li>
+                    <span class="font-semibold text-blue-600">Image Preprocessing:</span> The image is automatically resized, converted to grayscale, and normalized (pixel values scaled) to match the exact input format the AI model was trained on.
+                </li>
+                <li>
+                    <span class="font-semibold text-blue-600">AI Model Prediction:</span> The prepared image is fed into our trained Convolutional Neural Network (CNN). The model analyzes the image for learned features of degeneration.
+                </li>
+                <li>
+                    <span class="font-semibold text-blue-600">Classification & Scoring:</span> The model outputs a raw prediction, which our system interprets as a clear classification ('Normal' or 'Degenerative') and a quantitative 'Degenerative Score'.
+                </li>
+                <li>
+                    <span class="font-semibold text-blue-600">Display Results & Suggestions:</span> All the insights are presented back to the user in an intuitive web interface, including the classification, the score, and the simple rest suggestions.
+                </li>
+                <li>
+                    <span class="font-semibold text-blue-600">Secure & Private:</span> The analysis is performed, and the results are shown. If the user is logged in, this result can be saved to their private dashboard.
+                </li>
+            </ol>
+            <p class="text-lg leading-relaxed mt-8 text-gray-700">
+                This streamlined process ensures that users are always equipped with clear, understandable, and instant information from a complex medical image.
+            </p>
+        </section>
+
+        <section id="future-vision" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 lg:p-16 mb-16 max-w-5xl mx-auto fade-in" style="animation-delay: 1.6s;">
+            <h2 class="text-4xl font-bold mb-8 text-center headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                Future Vision: Expanding the Horizon of Med-Tech
+            </h2>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                Our commitment to innovation extends far beyond this initial project. We envision a future where this platform evolves to provide even more precise medical insights.
+            </p>
+            <p class="text-lg leading-relaxed mb-6 text-gray-700">
+                Key areas for future development include:
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-lg leading-relaxed mb-6">
+                <li><span class="font-medium text-blue-600">Multi-Level Classification:</span> Expanding the model to classify *specific types* of degeneration (e.g., Disc Herniation, Spondylolisthesis, Stenosis).</li>
+                <li><span class="font-medium text-blue-600">DICOM File Support:</span> Adding native support for uploading and processing medical-standard DICOM files, not just JPGs or PNGs.</li>
+                <li><span class="font-medium text-blue-600">Segmentation & Visualization:</span> Automatically drawing bounding boxes or segmentation masks around the affected areas (e.g., highlighting the specific disc that is degenerated).</li>
+                <li><span class="font-medium text-blue-600">Expanded Analysis:</span> Training new models to analyze other spinal regions, such as the cervical (neck) and thoracic (upper back) spine.</li>
+                <li><span class="font-medium text-blue-600">Predictive Modeling:</span> (Highly Advanced) Using AI to predict recovery times or suggest optimal physical therapy exercises based on the scan's findings.</li>
+            </ul>
+            <p class="text-lg leading-relaxed text-gray-700">
+                SpineClassifier is not just building a project; we are cultivating a movement towards a more intelligent, efficient, and understandable global health system.
+            </p>
+        </section>
+
+        <section class="text-center fade-in" style="animation-delay: 1.8s;">
+            <h2 class="text-4xl font-bold text-gray-900 mb-6 headline-brighten flex items-center justify-center">
+                <svg class="project-icon w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19,3H5C3.89,3,3,3.89,3,5v14c0,1.11,0.89,2,2,2h14c1.11,0,2-0.89,2-2V5C21,3.89,20.11,3,19,3z M17,13h-4v4h-2v-4H7v-2h4 V7h2v4h4V13z"/>
+                </svg>
+                Ready to Analyze a Scan?
+            </h2>
+            <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                Discover how SpineClassifier can provide AI-powered insights from a lumbar spine MRI.
+            </p>
+            <a href="/analyze" id="get-started-btn" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-10 rounded-full shadow-lg transition duration-300 ease-in-out transform hover:scale-105 text-lg">
+                Get Started
+            </a> </section>
+
+        <footer class="text-center mt-16 text-gray-500 text-sm">
+            <p>&copy; 2025 SpineClassifier. All rights reserved.</p>
+        </footer>
+
+    </div>
+
+    <div id="auth-overlay" class="auth-panel-overlay"></div>
+
+    <div id="auth-panel" class="auth-panel">
+        <button id="close-auth-panel" class="close-btn">&times;</button>
+        <h2 class="text-4xl font-extrabold text-blue-700 mb-8">
+            Welcome to SpineClassifier
+        </h2>
+
+        <div id="auth-message-box" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+            <strong class="font-bold">Error!</strong>
+            <span class="block sm:inline" id="auth-message-text"></span>
+        </div>
+
+        <div id="auth-toggle-buttons" class="flex justify-center space-x-4 mb-8">
+            <button id="show-signin" class="form-toggle-btn active">Sign In</button>
+            <button id="show-signup" class="form-toggle-btn">Sign Up</button>
+        </div>
+
+        <form id="signin-form" class="space-y-6">
+            <div>
+                <label for="signin-email" class="block text-left text-gray-700 text-sm font-medium mb-2">Email/Mobile <span class="text-red-500">*</span></label>
+                <input type="text" id="signin-email" name="email_mobile" class="input-field" placeholder="your.email@example.com or mobile number" required>
+            </div>
+            <div>
+                <label for="signin-password" class="block text-left text-gray-700 text-sm font-medium mb-2">Password <span class="text-red-500">*</span></label>
+                <div class="password-wrapper">
+                    <input type="password" id="signin-password" name="password" class="input-field" placeholder="••••••••" required>
+                    <span class="toggle-password">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </span>
+                </div>
+            </div>
+            <button type="submit" class="submit-btn w-full">Sign In</button>
+            <p class="text-sm text-gray-600 mt-4">
+                Forgot your password? <a href="#" id="open-forgot-password" class="text-blue-600 hover:underline">Reset it here</a>.
+            </p>
+            <div class="relative flex py-5 items-center">
+                <div class="flex-grow border-t border-gray-300"></div>
+                <span class="flex-shrink mx-4 text-gray-500">Or</span>
+                <div class="flex-grow border-t border-gray-300"></div>
+            </div>
+            <div id="google-signin-button-container" class="flex justify-center"></div>
+        </form>
+
+        <form id="signup-form" class="space-y-6 hidden">
+            <div>
+                <label for="signup-name" class="block text-left text-gray-700 text-sm font-medium mb-2">Full Name <span class="text-red-500">*</span></label>
+                <input type="text" id="signup-name" name="fullName" class="input-field" placeholder="John Doe" required>
+            </div>
+            <div>
+                <label for="signup-mobile" class="block text-left text-gray-700 text-sm font-medium mb-2">Mobile Number <span class="text-red-500">*</span></label>
+                <input type="tel" id="signup-mobile" name="mobileNumber" class="input-field" placeholder="1234567890" pattern="[0-9]{10,15}" title="Please enter a valid mobile number (10-15 digits)" required>
+            </div>
+            <div>
+                <label for="signup-password" class="block text-left text-gray-700 text-sm font-medium mb-2">Password <span class="text-red-500">*</span></label>
+                <div class="password-wrapper">
+                    <input type="password" id="signup-password" name="password" class="input-field" placeholder="••••••••" required 
+                           pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*]).{8,}"
+                           title="Must contain at least one number, one uppercase and lowercase letter, one special character, and at least 8 or more characters">
+                    <span class="toggle-password">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </span>
+                </div>
+                 <p class="text-xs text-gray-500 mt-1 text-left">Must include uppercase, lowercase, number, and a special character.</p>
+            </div>
+            <div>
+                <label for="signup-confirm-password" class="block text-left text-gray-700 text-sm font-medium mb-2">Confirm Password <span class="text-red-500">*</span></label>
+                <input type="password" id="signup-confirm-password" name="confirmPassword" class="input-field" placeholder="••••••••" required>
+                <p id="password-match-error" class="text-red-500 text-xs mt-1 text-left hidden">Passwords do not match.</p>
+            </div>
+            <div>
+                <label for="signup-email" class="block text-left text-gray-700 text-sm font-medium mb-2">Email Address <span class="text-red-500">*</span></label>
+                <input type="email" id="signup-email" name="email" class="input-field" placeholder="your.email@example.com" required>
+            </div>
+            <button type="submit" class="submit-btn w-full">Sign Up</button>
+            <div class="relative flex py-5 items-center">
+                <div class="flex-grow border-t border-gray-300"></div>
+                <span class="flex-shrink mx-4 text-gray-500">Or</span>
+                <div class="flex-grow border-t border-gray-300"></div>
+            </div>
+            <div id="google-signup-button-container" class="flex justify-center"></div>
+        </form>
+
+        <form id="forgot-password-form" class="space-y-6 hidden">
+            <h3 class="text-2xl font-bold text-blue-700 mb-6 text-center">Reset Your Password</h3>
+            <div>
+                <label for="reset-email" class="block text-left text-gray-700 text-sm font-medium mb-2">Enter Registered Email <span class="text-red-500">*</span></label>
+                <input type="email" id="reset-email" name="email" class="input-field" placeholder="registered.email@example.com" required>
+            </div>
+            <button type="submit" class="submit-btn w-full">Get Code</button>
+            <p class="text-sm text-gray-600 mt-4 text-center">
+                Remembered your password? <a href="#" id="back-to-signin-1" class="text-blue-600 hover:underline">Sign In here</a>.
+            </p>
+        </form>
+        
+        <form id="enter-code-form" class="space-y-6 hidden">
+            <h3 class="text-2xl font-bold text-blue-700 mb-2 text-center">Check Your Email</h3>
+            <p class="text-center text-gray-600 mb-6">We've sent a 4-digit code to your email. Enter it below to reset your password.</p>
+            <div class="code-inputs" id="code-inputs">
+                <input type="text" class="code-input" maxlength="1" required>
+                <input type="text" class="code-input" maxlength="1" required>
+                <input type="text" class="code-input" maxlength="1" required>
+                <input type="text" class="code-input" maxlength="1" required>
+            </div>
+             <div class="text-center text-gray-600 text-sm mt-4">
+                <span id="timer-text">Code expires in:</span> <span id="timer" class="font-bold">05:00</span>
+            </div>
+            <button type="submit" class="submit-btn w-full">Verify Code</button>
+             <p class="text-sm text-gray-600 mt-4 text-center">
+                Didn't get a code? <a href="#" id="resend-code" class="text-gray-400 pointer-events-none">Resend</a>
+            </p>
+        </form>
+        
+        <form id="reset-password-form" class="space-y-6 hidden">
+             <h3 class="text-2xl font-bold text-blue-700 mb-6 text-center">Set New Password</h3>
+            <div>
+                <label for="new-password" class="block text-left text-gray-700 text-sm font-medium mb-2">New Password <span class="text-red-500">*</span></label>
+                <input type="password" id="new-password" class="input-field" placeholder="••••••••" required
+                       pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*]).{8,}"
+                       title="Must contain at least one number, one uppercase and lowercase letter, one special character, and at least 8 or more characters">
+            </div>
+            <div>
+                <label for="confirm-new-password" class="block text-left text-gray-700 text-sm font-medium mb-2">Confirm New Password <span class="text-red-500">*</span></label>
+                <input type="password" id="confirm-new-password" class="input-field" placeholder="••••••••" required>
+                <p id="new-password-match-error" class="text-red-500 text-xs mt-1 text-left hidden">Passwords do not match.</p>
+            </div>
+             <button type="submit" class="submit-btn w-full">Reset Password</button>
+        </form>
+
+    </div>
+
+    <script>
+        // --- Google Sign-In Callback Function ---
+        async function handleGoogleSignIn(response) {
+            const formData = new FormData();
+            formData.append('credential', response.credential);
+
+            try {
+                const res = await fetch('/google/login', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.redirect_url) {
+                    // Redirect to the main analysis page upon successful login
+                    window.location.href = data.redirect_url; 
+                } else {
+                    displayMessage(data.error || 'Google sign-in failed.', 'error');
+                }
+            } catch (error) {
+                console.error('Google Sign-In Error:', error);
+                displayMessage('Could not connect to server for Google Sign-In.', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const authPanel = document.getElementById('auth-panel');
+            const authOverlay = document.getElementById('auth-overlay');
+            const openLoginPanelBtn = document.getElementById('open-login-panel');
+            // The 'Get Started' button might link directly, or open the panel.
+            // We will make it open the 'signup' panel.
+            const getStartedBtn = document.getElementById('get-started-btn'); 
+
+            const signInForm = authPanel.querySelector('#signin-form');
+            const signUpForm = authPanel.querySelector('#signup-form');
+            const forgotPasswordForm = authPanel.querySelector('#forgot-password-form');
+            const enterCodeForm = authPanel.querySelector('#enter-code-form');
+            const resetPasswordForm = authPanel.querySelector('#reset-password-form');
+            
+            const showSignInBtn = authPanel.querySelector('#show-signin');
+            const showSignUpBtn = authPanel.querySelector('#show-signup');
+            const authToggleButtons = document.getElementById('auth-toggle-buttons');
+            const closeAuthPanelBtn = document.getElementById('close-auth-panel');
+
+            const authMessageBox = document.getElementById('auth-message-box');
+            const authMessageText = document.getElementById('auth-message-text');
+            const passwordMatchError = document.getElementById('password-match-error');
+
+            const openForgotPasswordLink = document.getElementById('open-forgot-password');
+            const backToSignInLink1 = document.getElementById('back-to-signin-1');
+            
+            let timerInterval;
+
+            // --- Google Sign-In Initialization ---
+            window.onload = function () {
+                try {
+                    google.accounts.id.initialize({
+                        client_id: "561457616457-qlsluarr6ter31jdsmgnr19vsljsf7l6.apps.googleusercontent.com", // This is the ID you provided
+                        callback: handleGoogleSignIn
+                    });
+                    google.accounts.id.renderButton(
+                        document.getElementById("google-signin-button-container"),
+                        { theme: "outline", size: "large", width: "350" }
+                    );
+                    google.accounts.id.renderButton(
+                        document.getElementById("google-signup-button-container"),
+                        { theme: "outline", size: "large", width: "350" }
+                    );
+                } catch (e) {
+                    console.error("Google Sign-In could not be initialized.", e);
+                }
+            };
+
+            const displayMessage = (message, type = 'error') => {
+                authMessageText.textContent = message;
+                authMessageBox.classList.remove('hidden');
+                authMessageBox.firstElementChild.textContent = type === 'error' ? 'Error!' : 'Success!';
+                if (type === 'error') {
+                    authMessageBox.classList.remove('bg-green-100', 'border-green-400', 'text-green-700');
+                    authMessageBox.classList.add('bg-red-100', 'border-red-400', 'text-red-700');
+                } else {
+                    authMessageBox.classList.remove('bg-red-100', 'border-red-400', 'text-red-700');
+                    authMessageBox.classList.add('bg-green-100', 'border-green-400', 'text-green-700');
+                }
+            };
+
+            const hideMessage = () => {
+                authMessageBox.classList.add('hidden');
+                authMessageText.textContent = '';
+            };
+
+            const openAuthPanel = (formType = 'signin') => {
+                hideMessage();
+                authOverlay.classList.add('show');
+                authPanel.classList.add('show');
+                showForm(formType);
+            };
+
+            const closeAuthPanel = () => {
+                authOverlay.classList.remove('show');
+                authPanel.classList.remove('show');
+                hideMessage();
+                passwordMatchError.classList.add('hidden');
+                clearInterval(timerInterval); // Stop timer if panel is closed
+            };
+
+            openLoginPanelBtn.addEventListener('click', (e) => { e.preventDefault(); openAuthPanel('signin'); });
+            
+            // Check if getStartedBtn is for opening panel or linking
+            // --- FIX 1: Removed faulty .href check and added preventDefault ---
+            if (getStartedBtn) {
+                 getStartedBtn.addEventListener('click', (e) => { 
+                    e.preventDefault(); // Prevent navigation to /analyze
+                    openAuthPanel('signup'); 
+                 });
+            }
+           
+            closeAuthPanelBtn.addEventListener('click', closeAuthPanel);
+            authOverlay.addEventListener('click', closeAuthPanel);
+
+            const showForm = (formToShow) => {
+                passwordMatchError.classList.add('hidden');
+                signInForm.classList.add('hidden');
+                signUpForm.classList.add('hidden');
+                forgotPasswordForm.classList.add('hidden');
+                enterCodeForm.classList.add('hidden');
+                resetPasswordForm.classList.add('hidden');
+
+                if (formToShow === 'forgot-password' || formToShow === 'enter-code' || formToShow === 'reset-password') {
+                    authToggleButtons.classList.add('hidden');
+                } else {
+                    authToggleButtons.classList.remove('hidden');
+                    showSignInBtn.classList.remove('active');
+                    showSignUpBtn.classList.remove('active');
+                }
+
+                if (formToShow === 'signin') {
+                    signInForm.classList.remove('hidden');
+                    showSignInBtn.classList.add('active');
+                } else if (formToShow === 'signup') {
+                    signUpForm.classList.remove('hidden');
+                    showSignUpBtn.classList.add('active');
+                } else if (formToShow === 'forgot-password') {
+                    forgotPasswordForm.classList.remove('hidden');
+                } else if (formToShow === 'enter-code') {
+                    enterCodeForm.classList.remove('hidden');
+                } else if (formToShow === 'reset-password') {
+                    resetPasswordForm.classList.remove('hidden');
+                }
+            };
+
+            showSignInBtn.addEventListener('click', () => { hideMessage(); showForm('signin'); });
+            showSignUpBtn.addEventListener('click', () => { hideMessage(); showForm('signup'); });
+            openForgotPasswordLink.addEventListener('click', (e) => { e.preventDefault(); hideMessage(); showForm('forgot-password'); });
+            backToSignInLink1.addEventListener('click', (e) => { e.preventDefault(); hideMessage(); showForm('signin'); });
+
+            signInForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                hideMessage();
+                const formData = new FormData(signInForm);
+                try {
+                    const response = await fetch('/login', { method: 'POST', body: formData });
+                    const result = await response.json();
+                    if (response.ok) {
+                        // On successful login, redirect to the main analysis page
+                        window.location.href = result.redirect_url || '/analyze';
+                    } else {
+                        displayMessage(result.error || 'An unknown error occurred.', 'error');
+                    }
+                } catch (error) {
+                    displayMessage('Could not connect to the server.', 'error');
+                }
+            });
+
+            signUpForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                hideMessage();
+                passwordMatchError.classList.add('hidden');
+                const passwordInput = signUpForm.querySelector('#signup-password');
+                const confirmPasswordInput = signUpForm.querySelector('#signup-confirm-password');
+                
+                if (!passwordInput.checkValidity()) {
+                    displayMessage(passwordInput.title, 'error');
+                    return;
+                }
+
+                if (passwordInput.value !== confirmPasswordInput.value) {
+                    passwordMatchError.classList.remove('hidden');
+                    displayMessage('Passwords do not match.', 'error');
+                    return;
+                }
+                const formData = new FormData(signUpForm);
+                try {
+                    const response = await fetch('/signup', { method: 'POST', body: formData });
+                    const result = await response.json();
+                    if (response.ok) {
+                        displayMessage(result.message, 'success');
+                        signUpForm.reset();
+                        setTimeout(() => showForm('signin'), 2000);
+                    } else {
+                        displayMessage(result.error || 'An unknown error occurred.', 'error');
+                    }
+                } catch (error) {
+                    displayMessage('Could not connect to the server.', 'error');
+                }
+            });
+            
+            // --- FORGOT PASSWORD FLOW ---
+
+            // 1. "Get Code" form submission
+            // This is a SIMULATION. You will need a backend endpoint to send emails.
+            forgotPasswordForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                hideMessage();
+                const resetEmailInput = forgotPasswordForm.querySelector('#reset-email');
+                if (!resetEmailInput.checkValidity() || !resetEmailInput.value) {
+                    displayMessage("Please enter a valid email address.", 'error');
+                    return;
+                }
+                // *** SIMULATION: In a real app, you'd fetch('/send-code', ...) here ***
+                console.log(`Simulating sending code to ${resetEmailInput.value}`);
+                displayMessage("A (simulated) code has been sent. Check console/use '1234'.", 'success');
+                showForm('enter-code');
+                startTimer(300); // Start 5 minute timer
+            });
+
+            // 2. "Enter Code" form submission
+            enterCodeForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                hideMessage();
+                const codeInputs = enterCodeForm.querySelectorAll('.code-input');
+                const enteredCode = Array.from(codeInputs).map(input => input.value).join('');
+
+                // *** SIMULATION: In a real app, you'd fetch('/verify-code', ...) here ***
+                // For demonstration, the correct code is "1234"
+                if (enteredCode === "1234") {
+                    displayMessage("Code verified successfully!", 'success');
+                    clearInterval(timerInterval);
+                    setTimeout(() => {
+                        hideMessage();
+                        showForm('reset-password');
+                    }, 1500);
+                } else {
+                    displayMessage("Invalid code. Please try again.", 'error');
+                }
+            });
+
+            // 3. "Reset Password" form submission
+            resetPasswordForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                hideMessage();
+                const newPasswordInput = resetPasswordForm.querySelector('#new-password');
+                const confirmNewPasswordInput = resetPasswordForm.querySelector('#confirm-new-password');
+                const errorDisplay = resetPasswordForm.querySelector('#new-password-match-error');
+
+                errorDisplay.classList.add('hidden');
+
+                if (!newPasswordInput.checkValidity()) {
+                    displayMessage(newPasswordInput.title, 'error');
+                    return;
+                }
+
+                if (newPasswordInput.value !== confirmNewPasswordInput.value) {
+                    errorDisplay.classList.remove('hidden');
+                    displayMessage("Passwords do not match.", 'error');
+                    return;
+                }
+
+                try {
+                    const email = document.getElementById('reset-email').value; // Get email from the first reset step
+                    const code = Array.from(document.querySelectorAll('.code-input')).map(input => input.value).join('');
+                    
+                    // *** This endpoint /verify_and_reset needs to be created in your Flask app ***
+                    const response = await fetch('/verify_and_reset', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            email: email,
+                            code: code,
+                            new_password: newPasswordInput.value
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        displayMessage(result.message, 'success');
+                        setTimeout(() => {
+                            hideMessage();
+                            showForm('signin');
+                        }, 2000);
+                    } else {
+                        displayMessage(result.error || 'An unknown error occurred.', 'error');
+                    }
+
+                // --- FIX 2: Added curly braces to the catch block ---
+                } catch (error) {
+                    displayMessage('Could not connect to the server.', 'error');
+                }
+            });
+
+            // --- HELPER FUNCTIONS FOR FORGOT PASSWORD ---
+
+            // Timer function
+            const startTimer = (duration) => {
+                let timer = duration;
+                const timerDisplay = document.getElementById('timer');
+                const resendLink = document.getElementById('resend-code');
+                const verifyButton = enterCodeForm.querySelector('button[type="submit"]');
+
+                resendLink.classList.add('text-gray-400', 'pointer-events-none');
+                resendLink.classList.remove('text-blue-600', 'hover:underline');
+                verifyButton.disabled = false;
+
+                timerInterval = setInterval(() => {
+                    const minutes = String(Math.floor(timer / 60)).padStart(2, '0');
+                    const seconds = String(timer % 60).padStart(2, '0');
+                    timerDisplay.textContent = `${minutes}:${seconds}`;
+                    if (--timer < 0) {
+                        clearInterval(timerInterval);
+                        timerDisplay.textContent = "00:00";
+                        verifyButton.disabled = true;
+                        displayMessage("Time has expired. Please request a new code.", 'error');
+                        resendLink.classList.remove('text-gray-400', 'pointer-events-none');
+                        resendLink.classList.add('text-blue-600', 'hover:underline');
+                    }
+                }, 1000);
+
+                resendLink.onclick = (e) => {
+                    e.preventDefault();
+                    if(timer < 0) {
+                        // *** SIMULATION: In a real app, you'd fetch('/send-code', ...) again ***
+                        hideMessage();
+                        displayMessage("A new (simulated) code has been sent.", 'success');
+                        startTimer(duration); // Restart timer
+                    }
+                }
+            };
+            
+            // Auto-focus for code inputs
+            const codeInputs = document.getElementById('code-inputs');
+            codeInputs.addEventListener('input', (e) => {
+                const target = e.target;
+                const nextInput = target.nextElementSibling;
+                if (nextInput && target.value) {
+                    nextInput.focus();
+                }
+            });
+            codeInputs.addEventListener('keydown', (e) => {
+                const target = e.target;
+                if (e.key === "Backspace" && !target.value) {
+                    if (target.previousElementSibling) {
+                        target.previousElementSibling.focus();
+                    }
+                }
+            });
+
+            // --- SHOW/HIDE PASSWORD FUNCTIONALITY ---
+            document.querySelectorAll('.toggle-password').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const passwordInput = toggle.previousElementSibling;
+                    const isPassword = passwordInput.type === 'password';
+                    passwordInput.type = isPassword ? 'text' : 'password';
+                    
+                    const eyeIcon = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
+                    const eyeSlashIcon = `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7 1.274-4.057 5.064-7 9.542-7 .847 0 1.673.123 2.458.35M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 2l20 20"></path></svg>`;
+
+                    toggle.innerHTML = isPassword ? eyeSlashIcon : eyeIcon;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

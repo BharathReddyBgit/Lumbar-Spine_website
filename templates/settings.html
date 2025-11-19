@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <h1 class="text-3xl font-bold text-primary mb-6">Settings</h1>
+
+    <div class="bg-primary p-6 md:p-8 rounded-lg shadow border border-main">
+        <h2 class="text-xl font-bold text-primary mb-4">Theme Color</h2>
+        <p class="text-secondary mb-6">Choose your preferred viewing mode. This setting is saved in your browser.</p>
+        
+        <div class="flex items-center space-x-4">
+            <button id="theme-light" class="flex-1 p-4 rounded-lg border-2 border-main" onclick="setTheme('light')">
+                <span class="font-medium text-primary">Light Mode</span>
+            </button>
+            <button id="theme-dark" class="flex-1 p-4 rounded-lg border-2 border-main" onclick="setTheme('dark')">
+                <span class="font-medium text-primary">Dark Mode</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const lightButton = document.getElementById('theme-light');
+    const darkButton = document.getElementById('theme-dark');
+
+    function setTheme(theme) {
+        // 1. Apply theme to <html> tag
+        applyTheme(theme); 
+        
+        // 2. Save preference to localStorage
+        localStorage.setItem('spine-theme', theme);
+        
+        // 3. Update button styles
+        updateButtonStyles(theme);
+    }
+    
+    function updateButtonStyles(theme) {
+        if (theme === 'dark') {
+            darkButton.classList.add('border-accent', 'ring-2', 'ring-accent');
+            lightButton.classList.remove('border-accent', 'ring-2', 'ring-accent');
+        } else {
+            lightButton.classList.add('border-accent', 'ring-2', 'ring-accent');
+            darkButton.classList.remove('border-accent', 'ring-2', 'ring-accent');
+        }
+    }
+
+    // On page load, highlight the active theme button
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedTheme = localStorage.getItem('spine-theme') || 'light';
+        updateButtonStyles(savedTheme);
+    });
+
+    // The applyTheme function is already in base.html,
+    // but we can define it here again to be safe.
+    function applyTheme(theme) {
+        const html = document.documentElement;
+        if (theme === 'dark') {
+            html.classList.add('dark');
+        } else {
+            html.classList.remove('dark');
+        }
+    }
+</script>
+{% endblock %}

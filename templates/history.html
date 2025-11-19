@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Scan History{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-primary mb-6">Your Scan History</h1>
+
+    <div class="space-y-6">
+        {% if scans %}
+            <!-- Loop through each scan and create a card -->
+            {% for scan in scans %}
+            <div class="bg-primary p-4 rounded-lg shadow border border-main overflow-hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Left Column: Image -->
+                    <div class="flex-shrink-0">
+                        <img src="{{ scan.image_url }}" alt="Scan from {{ scan.scanned_at.strftime('%Y-%m-%d') }}" class="w-full h-auto object-cover rounded-md bg-secondary">
+                    </div>
+                    
+                    <!-- Right Column: Details -->
+                    <div class="flex-1 space-y-3">
+                        <div>
+                            <span class="text-xs font-medium text-secondary uppercase">Scanned On</span>
+                            <p class="text-sm text-primary font-medium">{{ scan.scanned_at.strftime('%B %d, %Y at %H:%M') }}</p>
+                        </div>
+                        
+                        <div>
+                            <span class="text-xs font-medium text-secondary uppercase">Classification</span>
+                            <p class="text-lg font-bold
+                                {% if scan.classification == 'Normal Spine' %} text-green-600 {% else %} text-red-600 {% endif %}">
+                                {{ scan.classification }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <span class="text-xs font-medium text-secondary uppercase">Score</span>
+                            <p class="text-lg font-bold text-accent">{{ scan.score }} / 100</p>
+                        </div>
+                        
+                        <div>
+                            <span class="text-xs font-medium text-secondary uppercase">Suggestions</span>
+                            <p class="text-sm text-primary whitespace-pre-line">{{ scan.suggestions }}</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            {% endfor %}
+            <!-- End of loop -->
+
+        {% else %}
+            <!-- Show this if there is no history -->
+            <div class="bg-primary p-6 rounded-lg shadow border border-main text-center py-10">
+                <h3 class="text-xl font-medium text-primary">No History Found</h3>
+                <p class="mt-2 text-secondary">You haven't analyzed any scans yet.</p>
+                <a href="{{ url_for('dashboard') }}" class="mt-6 inline-block bg-accent text-white font-medium py-2 px-4 rounded-lg hover:bg-accent-hover">
+                    Analyze Your First Scan
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
